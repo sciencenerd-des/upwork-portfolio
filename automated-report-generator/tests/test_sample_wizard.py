@@ -49,6 +49,9 @@ def test_preview_does_not_request_provider_commentary(monkeypatch):
     class AvailableInsights:
         def calculate_sales_summary(self, df, mapping):
             return {"rows": len(df)}
+        calculate_financial_summary = calculate_sales_summary
+        calculate_inventory_summary = calculate_sales_summary
+
 
         def generate_insights(self, data_summary, template_type, max_insights, use_ai):
             assert not use_ai
