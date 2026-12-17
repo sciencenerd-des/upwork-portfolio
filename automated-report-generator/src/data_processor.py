@@ -614,6 +614,6 @@ class DataProcessor:
             numeric_cols = self.df.select_dtypes(include=[np.number]).columns
             self.df[numeric_cols] = self.df[numeric_cols].fillna(self.df[numeric_cols].mean())
         elif strategy == "forward":
-            self.df = self.df.fillna(method="ffill")
+            self.df = self.df.ffill()
 
         return self.df

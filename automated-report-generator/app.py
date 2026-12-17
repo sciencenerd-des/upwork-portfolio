@@ -14,13 +14,19 @@ import pandas as pd
 import streamlit as st
 
 from src.ai_insights import AIInsights
-from src.data_processor import DataProcessor
+from src.data_processor import DataProcessor, DataValidationError
 from src.utils import load_config
 from templates import TEMPLATES, get_template
 
 
 ASSETS_DIR = Path(__file__).parent / "assets"
 STYLE_PATH = ASSETS_DIR / "styles.css"
+SAMPLE_DIR = ASSETS_DIR.parent / "sample_data"
+SAMPLE_FILES = {
+    "Sales performance": ("sales", "sales_sample.csv"),
+    "Financial summary": ("financial", "financial_sample.csv"),
+    "Inventory analysis": ("inventory", "inventory_sample.csv"),
+}
 
 
 # Page configuration
@@ -43,8 +49,8 @@ def init_session_state() -> None:
     """Initialize session state variables."""
     if "step" not in st.session_state:
         st.session_state.step = 1
-    if "uploaded_file" not in st.session_state:
-        st.session_state.uploaded_file = None
+    if "data_is_sample" not in st.session_state:
+        st.session_state.data_is_sample = False
     if "df" not in st.session_state:
         st.session_state.df = None
     if "processor" not in st.session_state:
@@ -56,7 +62,7 @@ def init_session_state() -> None:
     if "generated_reports" not in st.session_state:
         st.session_state.generated_reports = {}
     if "include_ai" not in st.session_state:
-        st.session_state.include_ai = True
+        st.session_state.include_ai = False
     if "output_formats" not in st.session_state:
         st.session_state.output_formats = ["pdf"]
     if "ai_insights_preview" not in st.session_state:
@@ -66,7 +72,8 @@ def init_session_state() -> None:
 def reset_workflow() -> None:
     """Reset workflow state for a new report run."""
     st.session_state.step = 1
-    st.session_state.uploaded_file = None
+    st.session_state.data_is_sample = False
+    st.session_state.include_ai = False
     st.session_state.df = None
     st.session_state.processor = None
     st.session_state.selected_template = None
@@ -162,47 +169,44 @@ def render_step_1_upload() -> None:
 
     with col1:
         with st.container(border=True):
-            st.markdown("#### Data Upload")
-            uploaded_files = st.file_uploader(
-                "Choose file(s)",
-                type=["csv", "xlsx", "xls"],
-                help="Supported formats: CSV, Excel (.xlsx, .xls). Upload multiple files to combine them.",
-                accept_multiple_files=True,
-            )
+            st.markdown("#### Data source")
+            source = st.radio("Start with", ["Bundled sample", "Upload my data"], horizontal=True)
+            sample = None
+            uploaded_files = []
+            if source == "Bundled sample":
+                sample_label = st.selectbox("Sample dataset", list(SAMPLE_FILES))
+                sample = SAMPLE_FILES[sample_label]
+                st.caption("Uses synthetic business data. No upload, signup, or AI key needed.")
+            else:
+                max_mb = load_config("templates")["settings"]["max_file_size_mb"]
+                uploaded_files = st.file_uploader(
+                    "Choose file(s)",
+                    type=["csv", "xlsx", "xls"],
+                    help=f"Upload CSV or Excel files (up to {max_mb} MB per file).",
+                    accept_multiple_files=True,
+                )
 
-            if uploaded_files:
+            if sample or uploaded_files:
                 try:
                     processor = DataProcessor()
-
-                    tmp_paths = []
-                    file_names = []
-                    for uploaded_file in uploaded_files:
-                        with tempfile.NamedTemporaryFile(delete=False, suffix=Path(uploaded_file.name).suffix) as tmp:
-                            tmp.write(uploaded_file.getvalue())
-                            tmp_paths.append(tmp.name)
-                            file_names.append(uploaded_file.name)
-
-                    if len(tmp_paths) == 1:
-                        processor.load_file(tmp_paths[0])
+                    if sample:
+                        template, filename = sample
+                        processor.load_file(SAMPLE_DIR / filename)
+                        st.success(f"Loaded {sample_label} ({len(processor.df):,} rows).")
                     else:
-                        processor.load_multiple_files(tmp_paths, file_names)
+                        if any(f.size > max_mb * 1024 * 1024 for f in uploaded_files):
+                            raise DataValidationError(f"Each file must be {max_mb} MB or smaller.")
+                        for uploaded_file in uploaded_files:
+                            uploaded_file.seek(0)
+                        processor.load_multiple_files(uploaded_files, [f.name for f in uploaded_files])
+                        st.success(
+                            f"Loaded {len(uploaded_files)} file(s) "
+                            f"({len(processor.df):,} rows, {len(processor.df.columns)} columns)."
+                        )
 
-                    st.session_state.uploaded_file = uploaded_files
                     st.session_state.df = processor.df
                     st.session_state.processor = processor
                     st.session_state.ai_insights_preview = []
-
-                    if len(uploaded_files) == 1:
-                        st.success(
-                            f"Loaded **{file_names[0]}** ({len(processor.df):,} rows, {len(processor.df.columns)} columns)"
-                        )
-                    else:
-                        st.success(
-                            f"Combined **{len(uploaded_files)} files** ({len(processor.df):,} rows, {len(processor.df.columns)} columns)"
-                        )
-                        with st.expander("Files loaded"):
-                            for name in file_names:
-                                st.markdown(f"- {name}")
 
                     if processor.validation_warnings:
                         for warning in processor.validation_warnings:
@@ -232,10 +236,12 @@ def render_step_1_upload() -> None:
                         st.info(
                             f"Suggested template: **{suggested.replace('_', ' ').title()} Report** ({confidence:.0%} confidence)"
                         )
-                        st.session_state.selected_template = suggested
 
                     st.markdown("---")
                     if st.button("Continue to Configuration", type="primary", use_container_width=True):
+                        st.session_state.selected_template = template if sample else suggested
+                        st.session_state.data_is_sample = sample is not None
+                        st.session_state.include_ai = False
                         st.session_state.step = 2
                         st.rerun()
 
@@ -255,7 +261,7 @@ def render_step_1_upload() -> None:
             st.markdown("#### Quick Start")
             st.markdown(
                 """
-                **Sample datasets available:**
+                **Try a bundled sample:**
                 - Sales Performance — Revenue trends by product
                 - Financial Summary — Expense tracking and budgets
                 - Inventory Analysis — Stock levels and reorder points
@@ -378,7 +384,13 @@ def render_step_2_configure() -> None:
             st.session_state.include_ai = st.checkbox(
                 "Include Executive Insights",
                 value=st.session_state.include_ai,
-                help="Add AI-powered commentary to highlight key findings and trends.",
+                disabled=st.session_state.data_is_sample,
+                help=(
+                    "Bundled samples run without contacting an AI service."
+                    if st.session_state.data_is_sample else
+                    "If OpenRouter is configured, this sends summary metrics and context to it. "
+                    "Leave off for local-only generation. Without a key, insights are calculated locally."
+                ),
             )
 
         with opt_col2:

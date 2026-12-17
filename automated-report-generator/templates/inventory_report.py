@@ -22,7 +22,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 from src.data_processor import DataProcessor
 from src.chart_generator import ChartGenerator
 from src.report_builder import ReportBuilder
-from src.ai_insights import AIInsights
+from src.ai_insights import AIInsights, describe_insights
 from src.utils import (
     format_currency,
     format_number,
@@ -443,8 +443,6 @@ class InventoryReportTemplate:
             raw_data_context=raw_data_context,
         )
 
-        return {
-            "type": "insights",
-            "title": "AI-Generated Insights",
-            "insights": insights,
-        }
+        return describe_insights(
+            insights, local=self.ai_insights.fallback_used, detail=self.ai_insights.last_error
+        )

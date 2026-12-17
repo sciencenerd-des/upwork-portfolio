@@ -1,42 +1,35 @@
-name: Deploy to Streamlit Cloud
+name: Report Generator CI
 
 on:
+  pull_request:
+    paths:
+      - 'automated-report-generator/**'
+      - '.github/workflows/deploy-streamlit.yml'
   push:
-    branches: [ main ]
+    branches: [main]
     paths:
       - 'automated-report-generator/**'
       - '.github/workflows/deploy-streamlit.yml'
 
+permissions:
+  contents: read
+
 jobs:
-  deploy:
+  offline-report-tests:
     runs-on: ubuntu-latest
-    
+    defaults:
+      run:
+        working-directory: automated-report-generator
+    env:
+      MPLBACKEND: Agg
     steps:
-    - uses: actions/checkout@v3
-    
-    - name: Set up Python
-      uses: actions/setup-python@v4
-      with:
-        python-version: '3.11'
-    
-    - name: Install dependencies
-      run: |
-        cd automated-report-generator
-        pip install -r requirements.txt
-    
-    - name: Run tests
-      run: |
-        cd automated-report-generator
-        python -m pytest tests/ -v || echo "Tests completed"
-    
-    # Streamlit Cloud auto-deploys on push, this just validates
-    - name: Validate Streamlit app
-      run: |
-        cd automated-report-generator
-        python -c "import app; print('App imports successfully')"
-        
-    - name: Deployment Summary
-      run: |
-        echo "✅ App validated successfully"
-        echo "🚀 Streamlit Cloud will auto-deploy from: automated-report-generator/app.py"
-        echo "📊 Live URL will be: https://automated-report-generator-{your-username}.streamlit.app"
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: automated-report-generator/requirements.txt
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt pytest
+      - name: Run offline unit and sample wizard tests
+        run: python -m pytest tests/ -q
