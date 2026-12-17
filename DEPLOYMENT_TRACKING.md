@@ -1,11 +1,15 @@
 # Deployment Tracking
 
-## Live Demo Status
-| Project | Target Platform | Live Demo URL | Deployment Status | Notes |
-| --- | --- | --- | --- | --- |
-| Automated Report Generator | Streamlit Cloud | https://sciencenerd-des-upwork-por-automated-report-generatorapp-vuwedn.streamlit.app | ✅ LIVE | AI insights optional, max 10MB uploads |
-| Document Intelligence System | Render | https://upwork-portfolio-gx4d.onrender.com | ✅ LIVE | OCR + entity extraction + Q&A API |
-| Task Management System | Vercel | https://task-manager-frontend-e92ka6kzu.vercel.app | ✅ LIVE | Demo mode active, sample data pre-loaded |
+## Hosted demo checks (2026-12-17)
+
+| Project | Previous hosting | Observed status | Reproduction path |
+| --- | --- | --- | --- |
+| Automated Report Generator | Streamlit Community Cloud | Both previously advertised Streamlit URLs returned HTTP 303 to the platform's authentication flow. No public demo verified. | [Run locally with bundled synthetic data](automated-report-generator/README.md#try-the-local-demo) |
+| Document Intelligence System | Render | Previously listed URL returned HTTP 503. | [Local setup](document-intelligence/README.md) |
+| Task Management System | Vercel | Both previously listed deployment URLs returned HTTP 302 to Vercel authentication. | [Local setup](task-manager/task-manager-frontend/README.md) |
+
+These were unauthenticated checks, not evidence of a failed authenticated deployment.
+No hosting settings or deployments were changed.
 
 ## Screenshots Checklist
 - [x] Portfolio banner image (`assets/portfolio-banner.png`)

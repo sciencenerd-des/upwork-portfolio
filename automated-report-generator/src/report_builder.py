@@ -11,6 +11,7 @@ This module handles:
 import io
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple, Union
+from xml.sax.saxutils import escape
 from datetime import datetime
 
 # ReportLab imports for PDF
@@ -428,8 +429,11 @@ class ReportBuilder:
         if not insights:
             return content
 
+        if note := section.get("fallback_note"):
+            content.append(Paragraph(escape(note), styles["Body"]))
+
         for insight in insights:
-            bullet_text = f"<bullet>&bull;</bullet> {insight}"
+            bullet_text = f"<bullet>&bull;</bullet> {escape(insight)}"
             content.append(Paragraph(bullet_text, styles['Bullet']))
 
         return content
@@ -719,6 +723,9 @@ class ReportBuilder:
 
         if not insights:
             return
+
+        if note := section.get("fallback_note"):
+            doc.add_paragraph(note)
 
         for insight in insights:
             p = doc.add_paragraph(style='List Bullet')

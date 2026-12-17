@@ -28,6 +28,20 @@ class AIInsightsError(Exception):
     pass
 
 
+def describe_insights(insights: list[str], *, local: bool, detail: str | None) -> dict:
+    """Describe the output source without exposing provider exceptions."""
+    section = {
+        "type": "insights",
+        "title": "Statistical Insights" if local else "AI-Generated Insights",
+        "insights": insights,
+    }
+    if local:
+        section["fallback_note"] = "These insights were calculated locally without AI."
+        if detail:
+            section["error_detail"] = detail
+    return section
+
+
 class AIInsights:
     """
     Generates AI-powered narrative insights from data.
@@ -36,7 +50,7 @@ class AIInsights:
     fallback to basic statistical analysis when API is unavailable.
     """
 
-    def __init__(self, api_key: Optional[str] = None):
+    def __init__(self, api_key: Optional[str] = None, model: str | None = None):
         """
         Initialize the AIInsights generator.
 
@@ -46,7 +60,9 @@ class AIInsights:
         """
         self.api_key = api_key or os.environ.get("OPENROUTER_API_KEY")
         self._client = None
-        self._model = "openai/gpt-5-nano"  # GPT-5 Nano via OpenRouter
+        self._model = model or "openai/gpt-5-nano"
+        self.fallback_used = False
+        self.last_error: str | None = None
 
         if self.api_key:
             try:
@@ -88,16 +104,22 @@ class AIInsights:
         Returns:
             List of insight strings
         """
+        self.fallback_used = False
+        self.last_error = None
         if use_ai and self.is_available:
             try:
                 return self._generate_ai_insights(
                     data_summary, template_type, max_insights,
                     chart_descriptions, raw_data_context
                 )
-            except Exception as e:
-                # Fallback to basic analysis on any error
-                pass
+            except Exception:
+                # Do not carry a provider exception, which may contain request
+                # data, into a report or UI.
+                self.last_error = "OpenRouter api failure."
+        elif use_ai:
+            self.last_error = "OpenRouter is not available."
 
+        self.fallback_used = True
         return self._generate_basic_insights(data_summary, template_type, max_insights)
 
     def _generate_ai_insights(

@@ -1,7 +1,5 @@
 # Automated Report Generator
 
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-Streamlit-green?logo=streamlit)](https://automated-report-generator.streamlit.app)
-
 Transform raw CSV/Excel files into polished PDF and Word reports with charts, summaries, and optional AI commentary.
 
 ## The Business Problem
@@ -19,25 +17,17 @@ Business analysts spend 4+ hours per report cleaning data, building charts, form
 - **Inventory Managers** — Stock level analysis, reorder alerts, cost summaries
 - **Consultants** — Client-ready deliverables without the manual formatting
 
-## Try the Demo
+## Try the local demo
 
-Experience the report generator instantly—no signup required.
+There is no verified public hosted demo. Run the app below, then choose
+**Bundled sample** and select Sales, Financial, or Inventory. Continue to
+configuration, review the suggested mapping, select PDF and DOCX, then click
+**Generate Report**. No signup, separate sample upload, or API key is needed.
+The report-generation flow is the same as for a file you upload.
 
-**Live Demo:** https://automated-report-generator.streamlit.app
-
-### Quick Start with Sample Data
-
-1. Visit the demo link above
-2. Download a sample file:
-   - [Sales Sample](sample_data/sales_sample.csv) — Revenue trends by product
-   - [Financial Sample](sample_data/financial_sample.csv) — Expense tracking
-   - [Inventory Sample](sample_data/inventory_sample.csv) — Stock levels and costs
-3. Upload to the app
-4. Select matching report template
-5. Click **Generate Report**
-6. Download your PDF and Word documents
-
-*No data is stored. Files are processed in memory and deleted immediately after report generation.*
+Sample CSV files: [Sales](sample_data/sales_sample.csv) ·
+[Financial](sample_data/financial_sample.csv) ·
+[Inventory](sample_data/inventory_sample.csv).
 
 ## Screenshot Gallery
 
@@ -58,7 +48,7 @@ Experience the report generator instantly—no signup required.
 
 ### 1. Prerequisites
 
-- Python 3.9+
+- Python 3.12 recommended
 - `pip`
 
 ### 2. Install
@@ -92,8 +82,8 @@ Open `http://localhost:8501`.
 
 ### 5. First Run Checklist
 
-1. Upload `sample_data/sales_sample.csv`
-2. Pick `Sales Report`
+1. Pick **Bundled sample**, then **Sales performance**.
+2. Continue to configuration and confirm **Sales Report**.
 3. Keep auto-mapped columns
 4. Click `Generate Report`
 5. Download PDF and DOCX
@@ -123,13 +113,16 @@ Open `http://localhost:8501`.
 
 **Required columns:** `Product`, `Quantity`, `Reorder Level`, `Unit Cost`
 
-## Trust & Security
+## Data handling
 
-- **No data persistence** — Files are processed in memory only
-- **No external storage** — Your data never leaves the session
-- **No tracking** — No analytics, cookies, or user identification
-- **Self-hostable** — Run entirely on your infrastructure
-- **Optional AI** — AI features only activate with your API key
+- The app reads uploaded inputs from the Streamlit session rather than creating
+  separate input files. Generated outputs use a temporary server directory and
+  remain available as downloads in the current session.
+- Bundled samples always run without an AI service. If you upload your own data,
+  external AI is off by default. Enabling Executive Insights with an OpenRouter
+  key configured sends report metrics and selected context to OpenRouter.
+- Run locally and use synthetic samples for public walkthroughs. Do not upload
+  confidential data to a public or unreviewed deployment.
 
 ## Architecture Diagram
 
@@ -209,3 +202,13 @@ python -m pytest tests/ -v
 ## License
 
 MIT
+
+## Monthly KPI reporting pilot
+
+For a first recurring engagement, agree on the reporting period, one input CSV
+schema, and the three to five KPIs before promising automation. Run the Sales
+sample as the demonstration, then map an approved monthly export to the
+template. Reconcile the totals to the source export, review the charts and
+written summary, and deliver the PDF plus editable DOCX. Keep delivery manual
+until the client has approved handling, storage, and recipients. This repository
+does not yet schedule or send reports.

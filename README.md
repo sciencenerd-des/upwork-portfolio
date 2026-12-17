@@ -1,14 +1,14 @@
 # Upwork Portfolio Projects
 
-Three production-ready portfolio projects demonstrating full-stack development, AI integration, and data automation expertise.
+Three portfolio projects demonstrating full-stack development, AI integration, and data automation expertise.
 
 ---
 
 ## 🚀 Projects & deployment
 
-Each project below is one-click deployable (see its deploy button) and runs
-locally in a single command. Hosted demos run on free tiers and may be asleep —
-the deploy buttons spin up a fresh instance in minutes.
+Each project can be run locally. Deployment buttons are setup shortcuts, not
+verified public demos. See [deployment tracking](DEPLOYMENT_TRACKING.md) for
+the latest checks.
 
 | Project | Stack | Deploy | Run locally |
 |---------|-------|--------|-------------|
@@ -26,7 +26,7 @@ Transform CSV/Excel data into professional PDF/Word reports with charts and AI i
 
 **Tech:** Python, Streamlit, Pandas, ReportLab, OpenRouter API  
 **Folder:** `automated-report-generator/`  
-**Local Run:** `cd automated-report-generator && streamlit run app.py`
+**Local demo:** [Install and run the included synthetic samples](automated-report-generator/README.md#try-the-local-demo).
 
 ### Quick Deploy Steps
 1. Click deploy button above
@@ -66,7 +66,7 @@ uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 
 Enterprise-grade project management with Notion-level polish.
 
-**✅ LIVE DEMO:** [https://task-manager-frontend-lvabx3u4j.vercel.app](https://task-manager-frontend-lvabx3u4j.vercel.app)
+**Hosted demo:** The previously listed deployments require Vercel authentication. See [deployment tracking](DEPLOYMENT_TRACKING.md).
 
 **Tech:** Next.js 14, TypeScript, Convex, WorkOS Auth, Tailwind CSS  
 **Folder:** `task-manager/task-manager-frontend/`  
