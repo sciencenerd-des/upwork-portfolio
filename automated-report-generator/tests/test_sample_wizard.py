@@ -40,3 +40,21 @@ def test_bundled_sample_downloads(sample, template, monkeypatch):
     with ZipFile(BytesIO(reports["docx"]["data"])) as document:
         assert document.testzip() is None
         assert "word/document.xml" in document.namelist()
+
+
+def test_preview_does_not_request_provider_commentary(monkeypatch):
+    import pandas as pd
+    import app
+
+    class AvailableInsights:
+        def calculate_sales_summary(self, df, mapping):
+            return {"rows": len(df)}
+
+        def generate_insights(self, data_summary, template_type, max_insights, use_ai):
+            assert not use_ai
+            return ["local statistics"]
+
+    monkeypatch.setattr(app, "AIInsights", AvailableInsights)
+    assert app.build_statistical_insights_preview(pd.DataFrame({"Revenue": [10]}), "sales", {"revenue": "Revenue"}) == [
+        "local statistics"
+    ]

@@ -82,8 +82,8 @@ def reset_workflow() -> None:
     st.session_state.ai_insights_preview = []
 
 
-def build_ai_insights_preview(df: pd.DataFrame, template_name: str, mapping: dict) -> list[str]:
-    """Build a short AI insights list to display in the UI."""
+def build_statistical_insights_preview(df: pd.DataFrame, template_name: str, mapping: dict) -> list[str]:
+    """Build a local statistics preview; do not repeat any provider request."""
     if df is None or not template_name or not mapping:
         return []
 
@@ -103,7 +103,7 @@ def build_ai_insights_preview(df: pd.DataFrame, template_name: str, mapping: dic
         summary,
         template_type=template_name,
         max_insights=5,
-        use_ai=insights_engine.is_available,
+        use_ai=False,
     )
 
 
@@ -475,9 +475,9 @@ def render_step_3_generate() -> None:
                 )
 
                 if st.session_state.include_ai:
-                    status_text.text("Preparing AI insights preview...")
+                    status_text.text("Preparing local statistics preview...")
                     progress_bar.progress(90)
-                    st.session_state.ai_insights_preview = build_ai_insights_preview(
+                    st.session_state.ai_insights_preview = build_statistical_insights_preview(
                         st.session_state.df,
                         st.session_state.selected_template,
                         st.session_state.column_mapping,
@@ -519,17 +519,17 @@ def render_step_3_generate() -> None:
 
 
 def render_ai_insights_panel() -> None:
-    """Render AI insights preview panel in Step 4."""
+    """Render the local statistics preview in Step 4."""
     with st.container(border=True):
-        st.markdown("#### Executive Insights")
+        st.markdown("#### Statistical Preview")
 
         if not st.session_state.include_ai:
-            st.info("AI-powered insights were not included in this report.")
+            st.info("Executive insights were not requested for this report.")
             return
 
         insights = st.session_state.ai_insights_preview or []
         if not insights:
-            st.info("Insights are generated using statistical analysis. Configure an API key for AI-enhanced commentary.")
+            st.info("There are not enough mapped data points for a preview.")
             return
 
         for idx, insight in enumerate(insights, start=1):
@@ -603,7 +603,7 @@ def render_step_4_download() -> None:
         with summary_col3:
             st.metric("Formats", ", ".join(fmt.upper() for fmt in st.session_state.output_formats))
         with summary_col4:
-            st.metric("AI Insights", "Yes" if st.session_state.include_ai else "No")
+            st.metric("Insights Requested", "Yes" if st.session_state.include_ai else "No")
 
     render_ai_insights_panel()
 
